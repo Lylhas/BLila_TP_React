@@ -45,7 +45,7 @@ export default function Kabbaldex() {
           <KabbaleCard key={kabbale.id} kabbale={kabbale} basculerInitie={basculerInitie} removeKabbale={removeKabbale} />
         ))}
         {erreur && (
-          <p>Impossible de joindre l'API : lance json-server (npx json-server@0.17.4 --watch db.json --port 3001)</p>
+          <p>Impossible de joindre l'API. Réessaie dans quelques instants.</p>
         )}
         {!erreur && kabbales.length === 0 && (
           <p>Aucune carte dans la collection</p>
