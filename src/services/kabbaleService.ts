@@ -1,22 +1,31 @@
 import type { Kabbale } from "../types/kabbale";
 
-const API_URL = "http://localhost:3001/kabbales";
+// API servie par Netlify (netlify/server) : même origine que le site.
+// Pour utiliser json-server en local, définir VITE_API_URL=http://localhost:3001/kabbales
+const API_URL = import.meta.env.VITE_API_URL ?? "/api/kabbales";
+
+function toJson(response: Response) {
+    if (!response.ok && response.status !== 404) {
+        throw new Error(`Erreur API (${response.status})`);
+    }
+    return response.json();
+}
 
 export default class KabbaleService {
     // GET /kabbales : toute la liste
     static getKabbales(): Promise<Kabbale[]> {
         return fetch(API_URL)
-            .then(response => response.json());
+            .then(toJson);
     }
 
     // GET /kabbales/:id : une seule Kabbale (null si elle n'existe pas)
     static getKabbale(id: number): Promise<Kabbale | null> {
         return fetch(`${API_URL}/${id}`)
-            .then(response => response.json())
+            .then(toJson)
             .then(data => KabbaleService.isEmpty(data) ? null : data);
     }
 
-    // json-server renvoie {} quand l'id n'existe pas
+    // L'API renvoie {} quand l'id n'existe pas
     static isEmpty(data: object): boolean {
         return Object.keys(data).length === 0;
     }
@@ -28,7 +37,7 @@ export default class KabbaleService {
             body: JSON.stringify(kabbale),
             headers: { 'Content-Type': 'application/json' }
         })
-            .then(response => response.json());
+            .then(toJson);
     }
 
     // DELETE /kabbales/:id : supprime une Kabbale
@@ -37,7 +46,7 @@ export default class KabbaleService {
             method: 'DELETE',
             headers: { 'Content-Type': 'application/json' }
         })
-            .then(response => response.json());
+            .then(toJson);
     }
 
     // Recherche par nom ou type.

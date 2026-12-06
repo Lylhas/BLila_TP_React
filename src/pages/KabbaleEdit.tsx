@@ -31,7 +31,7 @@ const KabbaleEdit = () => {
             .then(() => navigate(`/kabbale/${id}`));
     };
 
-    if (introuvable) return <p className="p-4 text-center">Kabbale introuvable (l'API est-elle lancée ?).</p>;
+    if (introuvable) return <p className="p-4 text-center">Kabbale introuvable.</p>;
     if (!kabbale) return <p className="p-4 text-center">Chargement...</p>;
 
     return (
