@@ -1,0 +1,11 @@
+{
+  "kabbales": [
+    {
+      "id": 1,
+      "nom": "MrPresident",
+      "type": "Aspirant",
+      "image": "/images/president.png",
+      "estInitie": false
+    }
+  ]
+}
