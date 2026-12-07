@@ -35,7 +35,7 @@ const Accueil = () => {
         <div className="flex flex-col h-screen">
             <Header />
             <section className="flex flex-row flex-wrap m-auto justify-center">
-                <Kabbaldex peutAjouter={user !== null} />
+                <Kabbaldex />
             </section>
             <section>
                 <AuthSection user={user} onLogin={handleLogin} onLogout={handleLogout} />

@@ -56,8 +56,15 @@ const KabbaleForm = ({ initialValues, onSubmit, onCancel, submitLabel = "Valider
                     value={form.image}
                     onChange={handleChange}
                     placeholder="/images/saga.png"
+                    list="images-suggerees"
                     className={inputClass}
                 />
+                <datalist id="images-suggerees">
+                    <option value="/images/saga.png" />
+                    <option value="/images/rhune.png" />
+                    <option value="/images/melo.png" />
+                    <option value="/images/president.png" />
+                </datalist>
             </div>
 
             <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">

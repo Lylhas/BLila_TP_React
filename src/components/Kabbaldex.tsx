@@ -1,20 +1,23 @@
-import { type Kabbale } from "../types/kabbale";
+import { type Kabbale, TYPES_KABBALE } from "../types/kabbale";
 import { useEffect, useState } from "react";
 import KabbaleCard from "./KabbaleCard";
 import KabbaleForm from "./KabbaleForm";
 import KabbaleService from "../services/kabbaleService";
 
-type Props = {
-  peutAjouter?: boolean; // le bouton d'ajout n'apparaît que si l'utilisateur est connecté
-};
+// Compare sans tenir compte des majuscules ni des accents ("prophete" trouve "Prophète")
+const normaliser = (texte: string) =>
+  texte.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 // Valeurs de départ du formulaire d'ajout (l'id est généré par json-server)
 const nouvelleKabbale: Kabbale = { id: 0, nom: "", type: "", image: "/images/saga.png", estInitie: false };
 
-export default function Kabbaldex({ peutAjouter = false }: Props) {
+export default function Kabbaldex() {
   const [kabbales, setKabbales] = useState<Kabbale[]>([]);
   const [erreur, setErreur] = useState(false);
   const [ajoutOuvert, setAjoutOuvert] = useState(false);
+  const [erreurAjout, setErreurAjout] = useState("");
+  const [recherche, setRecherche] = useState("");
+  const [typeFiltre, setTypeFiltre] = useState(""); // "" = tous les types
 
   // Charge la liste via l'API
   useEffect(() => {
@@ -50,17 +53,33 @@ export default function Kabbaldex({ peutAjouter = false }: Props) {
 
   // POST : on ajoute dans db.json, puis on ajoute la carte créée au state
   const ajouterKabbale = (kabbale: Kabbale) => {
+    setErreurAjout("");
     KabbaleService.createKabbale(kabbale)
       .then((creee) => {
         setKabbales((kabbalesActuelles) => [...kabbalesActuelles, creee]);
         setAjoutOuvert(false);
       })
-      .catch(() => setErreur(true));
+      .catch(() => setErreurAjout("Impossible d'ajouter la carte. Vérifie que json-server est lancé."));
   };
+
+  // Liste affichée : recherche (nom ou type) + filtre par type
+  const termeRecherche = normaliser(recherche);
+  const kabbalesVisibles = kabbales.filter(
+    (k) =>
+      (typeFiltre === "" || normaliser(k.type) === normaliser(typeFiltre)) &&
+      (normaliser(k.nom).includes(termeRecherche) || normaliser(k.type).includes(termeRecherche))
+  );
+
+  const chipClass = (actif: boolean) =>
+    `px-3 py-1 rounded-full text-sm font-medium border transition-colors ${
+      actif
+        ? "bg-yellow-400 text-slate-900 border-yellow-400"
+        : "border-slate-600 text-slate-300 hover:bg-slate-700"
+    }`;
 
   return (
     <div className="flex flex-col items-center gap-4 p-4">
-      {peutAjouter && !ajoutOuvert && (
+      {!ajoutOuvert && (
         <button
           type="button"
           onClick={() => setAjoutOuvert(true)}
@@ -70,7 +89,7 @@ export default function Kabbaldex({ peutAjouter = false }: Props) {
         </button>
       )}
 
-      {peutAjouter && ajoutOuvert && (
+      {ajoutOuvert && (
         <KabbaleForm
           initialValues={nouvelleKabbale}
           onSubmit={ajouterKabbale}
@@ -79,8 +98,36 @@ export default function Kabbaldex({ peutAjouter = false }: Props) {
         />
       )}
 
+      {erreurAjout && <p className="text-red-400">{erreurAjout}</p>}
+
+      <div className="flex flex-col items-center gap-3 w-full max-w-xl">
+        <input
+          type="search"
+          value={recherche}
+          onChange={(e) => setRecherche(e.target.value)}
+          placeholder="Rechercher une carte (nom ou type)..."
+          aria-label="Rechercher une carte"
+          className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+        />
+        <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Filtrer par type">
+          <button type="button" onClick={() => setTypeFiltre("")} className={chipClass(typeFiltre === "")}>
+            Tous
+          </button>
+          {TYPES_KABBALE.map((type) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => setTypeFiltre(typeFiltre === type ? "" : type)}
+              className={chipClass(typeFiltre === type)}
+            >
+              {type}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="flex flex-row items-center justify-center flex-wrap gap-4">
-        {kabbales.map((kabbale) => (
+        {kabbalesVisibles.map((kabbale) => (
           <KabbaleCard key={kabbale.id} kabbale={kabbale} basculerInitie={basculerInitie} removeKabbale={removeKabbale} />
         ))}
         {erreur && (
@@ -88,6 +135,9 @@ export default function Kabbaldex({ peutAjouter = false }: Props) {
         )}
         {!erreur && kabbales.length === 0 && (
           <p>Aucune carte dans la collection</p>
+        )}
+        {!erreur && kabbales.length > 0 && kabbalesVisibles.length === 0 && (
+          <p>Aucune carte ne correspond à ta recherche</p>
         )}
       </div>
     </div>

@@ -3,9 +3,37 @@
     {
       "id": "1",
       "nom": "MrPresident",
-      "type": "Pokemon",
+      "type": "Aspirant",
       "image": "/images/president.png",
+      "estInitie": true
+    },
+    {
+      "id": "2",
+      "nom": "Rhune",
+      "type": "gardien",
+      "image": "/images/rhune.png",
+      "estInitie": true
+    },
+    {
+      "id": "3",
+      "nom": "Saga",
+      "type": "Ange",
+      "image": "/images/saga.png",
       "estInitie": false
+    },
+    {
+      "id": "4",
+      "nom": "Melo",
+      "type": "Prophete",
+      "image": "/images/melo.png",
+      "estInitie": true
+    },
+    {
+      "nom": "Sekreter",
+      "type": "Nounours",
+      "image": "/images/melo.png",
+      "estInitie": true,
+      "id": "EvRG1a4"
     }
   ],
   "$schema": "./node_modules/json-server/schema.json"
