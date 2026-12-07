@@ -30,6 +30,18 @@ export default class KabbaleService {
         return Object.keys(data).length === 0;
     }
 
+    // POST /kabbales : ajoute une Kabbale (json-server génère l'id)
+    static createKabbale(kabbale: Kabbale): Promise<Kabbale> {
+        const { id, ...data } = kabbale;
+        void id; // l'id fourni par le formulaire est ignoré
+        return fetch(API_URL, {
+            method: 'POST',
+            body: JSON.stringify(data),
+            headers: { 'Content-Type': 'application/json' }
+        })
+            .then(response => response.json());
+    }
+
     // PUT /kabbales/:id : modifie une Kabbale
     static updateKabbale(kabbale: Kabbale): Promise<Kabbale> {
         return fetch(`${API_URL}/${kabbale.id}`, {

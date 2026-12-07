@@ -1,5 +1,5 @@
-
 import { useState } from "react";
+import UserService from "../services/userService";
 
 interface FormData {
   username: string;
@@ -13,9 +13,16 @@ interface Errors {
   email?: string;
   password?: string;
   confirmPassword?: string;
+  form?: string;
 }
 
-function SignupForm() {
+type Props = {
+  // Appelé une fois le compte créé (pour afficher le formulaire de connexion)
+  onSuccess: (email: string) => void;
+  onSwitchToLogin: () => void;
+};
+
+function SignupForm({ onSuccess, onSwitchToLogin }: Props) {
   const [formData, setFormData] = useState<FormData>({
     username: "",
     email: "",
@@ -24,56 +31,58 @@ function SignupForm() {
   });
 
   const [errors, setErrors] = useState<Errors>({});
-  const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  // Gestion des changements dans les champs
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-
-    setFormData({
-      ...formData,
-      [name]: value
-    });
+    setFormData({ ...formData, [name]: value });
   };
 
-  // Vérification des champs
   const validate = () => {
     const newErrors: Errors = {};
 
     if (formData.username.trim().length < 3) {
-      newErrors.username =
-        "Le nom doit contenir au moins 3 caractères";
+      newErrors.username = "Le nom doit contenir au moins 3 caractères";
     }
-
     if (!formData.email.includes("@")) {
       newErrors.email = "Email invalide";
     }
-
     if (formData.password.length < 6) {
-      newErrors.password =
-        "Le mot de passe doit contenir au moins 6 caractères";
+      newErrors.password = "Le mot de passe doit contenir au moins 6 caractères";
     }
-
     if (formData.confirmPassword !== formData.password) {
-      newErrors.confirmPassword =
-        "Les mots de passe ne correspondent pas";
+      newErrors.confirmPassword = "Les mots de passe ne correspondent pas";
     }
 
     return newErrors;
   };
 
-  // Soumission du formulaire
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const validationErrors = validate();
-
     setErrors(validationErrors);
-    setSuccess("");
+    if (Object.keys(validationErrors).length > 0) return;
 
-    if (Object.keys(validationErrors).length === 0) {
-      console.log("Inscription :", formData);
-      setSuccess("Inscription réussie !");
+    setLoading(true);
+    try {
+      // Un email = un compte
+      const existants = await UserService.findByEmail(formData.email);
+      if (existants.length > 0) {
+        setErrors({ email: "Un compte existe déjà avec cet email" });
+        return;
+      }
+
+      await UserService.createUser({
+        username: formData.username.trim(),
+        email: formData.email,
+        password: formData.password
+      });
+      onSuccess(formData.email.trim().toLowerCase());
+    } catch {
+      setErrors({ form: "Impossible de joindre l'API : lance json-server (port 3001)" });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -87,62 +96,42 @@ function SignupForm() {
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <div className="flex flex-col gap-1">
           <label htmlFor="username" className="text-sm font-medium text-slate-300">Nom d'utilisateur :</label>
-          <input
-            id="username"
-            type="text"
-            name="username"
-            value={formData.username}
-            onChange={handleChange}
-            className={inputClass}
-          />
+          <input id="username" type="text" name="username" value={formData.username} onChange={handleChange} className={inputClass} />
           {errors.username && <p className="text-sm text-red-400">{errors.username}</p>}
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="email" className="text-sm font-medium text-slate-300">Email :</label>
-          <input
-            id="email"
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            className={inputClass}
-          />
+          <input id="email" type="email" name="email" value={formData.email} onChange={handleChange} className={inputClass} />
           {errors.email && <p className="text-sm text-red-400">{errors.email}</p>}
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="password" className="text-sm font-medium text-slate-300">Mot de passe :</label>
-          <input
-            id="password"
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            className={inputClass}
-          />
+          <input id="password" type="password" name="password" value={formData.password} onChange={handleChange} className={inputClass} />
           {errors.password && <p className="text-sm text-red-400">{errors.password}</p>}
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="confirmPassword" className="text-sm font-medium text-slate-300">Confirmer le mot de passe :</label>
-          <input
-            id="confirmPassword"
-            type="password"
-            name="confirmPassword"
-            value={formData.confirmPassword}
-            onChange={handleChange}
-            className={inputClass}
-          />
+          <input id="confirmPassword" type="password" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} className={inputClass} />
           {errors.confirmPassword && <p className="text-sm text-red-400">{errors.confirmPassword}</p>}
         </div>
 
+        {errors.form && <p className="text-sm text-red-400 text-center">{errors.form}</p>}
+
         <button
           type="submit"
-          className="mt-2 py-2 rounded-lg font-semibold text-slate-900 bg-yellow-400 hover:bg-yellow-300 transition-colors"
+          disabled={loading}
+          className="mt-2 py-2 rounded-lg font-semibold text-slate-900 bg-yellow-400 hover:bg-yellow-300 disabled:opacity-60 transition-colors"
         >
-          S'inscrire
+          {loading ? "Inscription..." : "S'inscrire"}
         </button>
       </form>
 
-      {success && <p className="mt-4 text-center text-green-400">{success}</p>}
+      <p className="mt-4 text-center text-sm text-slate-400">
+        Déjà inscrit ?{" "}
+        <button type="button" onClick={onSwitchToLogin} className="text-yellow-400 hover:underline">
+          Se connecter
+        </button>
+      </p>
     </div>
   );
 }

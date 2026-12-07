@@ -1,11 +1,12 @@
 {
   "kabbales": [
     {
-      "id": 1,
+      "id": "1",
       "nom": "MrPresident",
-      "type": "Aspirant",
+      "type": "Pokemon",
       "image": "/images/president.png",
       "estInitie": false
     }
-  ]
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
 }

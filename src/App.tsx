@@ -15,8 +15,6 @@ function App() {
         <Route path="kabbale/:id/edit" element={<KabbaleEdit />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-
-
   )
 }
 
